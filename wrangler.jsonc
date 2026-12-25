@@ -1,0 +1,9 @@
+{
+  // Cloudflare settings for the game. The leaderboard storage is created automatically on the first deploy.
+  "name": "christmas-dance-off",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "BOARD", "class_name": "Board" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Board"] }]
+}

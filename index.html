@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Christmas Dance-Off Showdown</title>
-<meta name="claude:search" content="A Christmas rhythm game in the style of Guitar Hero or Dance Dance Revolution. Pick a cartoon family dancer, tap falling arrows in time with a disco Jingle Bells, set off special moves and don't wake the sleeper in the armchair. Solo or two-player pass-the-phone battle, set under a thatched summer lapa.">
+<meta name="claude:search" content="A Christmas rhythm game in the style of Guitar Hero or Dance Dance Revolution. Pick a cartoon family dancer, tap falling arrows in time with a disco Jingle Bells, set off special moves and don't wake the sleeper in the armchair. Enter your name and climb a leaderboard of best scores for each speed. Solo or two-player pass-the-phone battle, set under a thatched summer lapa.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 /* Poster red panel + lapa stage + bauble yellow accent. One festive palette in both themes. */
@@ -27,10 +27,12 @@ button:focus-visible,input:focus-visible{outline:4px solid #4db8ff;outline-offse
 #home h1{position:fixed;top:calc(14px + env(safe-area-inset-top));left:0;right:0;max-width:none;text-align:center;font-size:clamp(38px,9.5vmin,92px);color:var(--sun);-webkit-text-stroke:.2em var(--ink);paint-order:stroke fill;padding:0 10px;pointer-events:none;transform:rotate(-2deg)}
 #home h1 span{display:block;color:#fff;font-size:.62em}
 @media (max-aspect-ratio:1/1){#home h1{font-size:clamp(48px,17.5vw,130px);line-height:.98}#home h1 span{font-size:.55em}}
+@media (max-height:420px){#tip{display:none}#home{flex-direction:row;gap:10px;align-items:center}#home>*{margin:0;width:auto;flex:1}#home .row{flex:2}}
 </style>
 <section id="home" class="panel"><h1><span>Christmas</span>Dance-Off Showdown</h1>
 <div class="row"><button class="go" id="solo">Play solo</button><button id="duel">Battle someone</button></div>
-<div style="text-align:center">Tap the arrows on the beat. Whatever you do, don't wake Oupa.</div></section>
+<button id="top">Leaderboard</button>
+<div id="tip" style="text-align:center">Tap the arrows on the beat. Whatever you do, don't wake Oupa.</div></section>
 <style>
 #cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 #cards button{padding:0;min-height:0;aspect-ratio:1;background:#e0525c;overflow:hidden;box-shadow:none;border-radius:14px}
@@ -39,18 +41,28 @@ button:focus-visible,input:focus-visible{outline:4px solid #4db8ff;outline-offse
 #nm{width:100%;font:400 26px "Lilita One",Impact,sans-serif;min-height:50px;padding:4px 14px;border:4px solid var(--ink);border-radius:14px;background:var(--cream);color:var(--ink);-webkit-user-select:text;user-select:text}
 #lvl button{font-size:18px;min-height:46px;padding:6px;box-shadow:none;background:#e0525c;color:#fff}
 #lvl button[aria-pressed=true]{background:var(--sun);color:var(--ink)}
-label{font-size:15px}
+label{font-size:15px}#ne{display:block;color:var(--sun);font-weight:700}#ne:empty{display:none}#nm::placeholder{color:#8b7480}#nm.bad{border-color:var(--sun);background:#ffe3e6}
 </style>
 <section id="pick" class="panel" hidden><h2 id="pt" style="font-size:30px">Pick your dancer</h2>
 <div id="cards"></div>
-<label for="nm">Name (tap to change it)<input id="nm" maxlength="14" autocomplete="off" spellcheck="false"></label>
+<label for="nm">Your name, for the leaderboard<input id="nm" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Type your name" enterkeyhint="done" aria-describedby="ne"><span id="ne" role="alert"></span></label>
 <div id="mv"></div>
 <div class="row" id="lvl"></div>
 <div class="row"><button id="back" style="flex:.5">Back</button><button class="go" id="start">Let's dance</button></div></section>
 <section id="pass" class="panel" hidden style="text-align:center"><h2 id="pw" style="font-size:36px"></h2><div id="pd"></div><button class="go" id="ready">I'm ready</button></section>
-<style>#res{text-align:center}#res .big{font-size:58px;color:var(--sun)}#stars{height:52px;max-width:290px}#sum{font-size:18px}</style>
-<section id="res" class="panel" hidden><h2 id="rt" style="font-size:34px"></h2><canvas id="stars" width="580" height="104"></canvas><div class="big" id="rs"></div><div id="sum"></div>
-<button class="go" id="again">Dance again</button><div class="row"><button id="chg">Change dancer</button><button id="hm">Home</button></div></section>
+<style>#res{text-align:center}#res .big{font-size:58px;color:var(--sun)}#stars{height:52px;max-width:290px}#sum{font-size:17px}#rk{font:400 23px/1.15 'Lilita One',Impact,sans-serif;color:var(--sun)}</style>
+<section id="res" class="panel" hidden><h2 id="rt" style="font-size:34px"></h2><canvas id="stars" width="580" height="104"></canvas><div class="big" id="rs"></div><div id="sum"></div><div id="rk" role="status"></div>
+<button class="go" id="again">Dance again</button><div class="row"><button id="chg">Change dancer</button><button id="rb">Leaderboard</button></div></section>
+<style>
+#bl{flex:1 1 0;min-height:150px;overflow-y:auto;margin-block:0;padding:0;list-style:none;border:4px solid var(--ink);border-radius:16px;background:var(--cream);color:var(--ink)}
+#bl li{display:flex;align-items:center;gap:10px;padding:6px 12px;border-bottom:2px solid #ead9c4}#bl li:last-child{border:0}
+#bl li.me{background:#ffe58f}#bl b,#bl i{font:400 22px "Lilita One",Impact,sans-serif}#bl b{width:34px;text-align:center;color:var(--red)}
+#bl canvas{width:46px;height:46px;flex:none;border-radius:10px;background:#e0525c}#bl div{flex:1}#bl strong{display:block;font-size:18px;overflow-wrap:anywhere}#bl small{font-size:14px;white-space:nowrap}@media (max-height:700px){#bl li{padding:3px 10px}#bn{display:none}}
+#bl .none{display:block;padding:28px 18px;text-align:center}
+#bn{font-size:15px;text-align:center}
+#tabs button{font-size:18px;min-height:46px;padding:6px;box-shadow:none;background:#e0525c;color:#fff}#tabs button[aria-pressed=true]{background:var(--sun);color:var(--ink)}
+</style>
+<section id="board" class="panel" hidden><h2 style="font-size:32px;text-align:center">Leaderboard</h2><div class="row" id="tabs"></div><ol id="bl" tabindex="0" aria-label="Best scores"></ol><div id="bn" role="status"></div><div class="row"><button id="bh">Home</button><button class="go" id="bp">Play</button></div></section>
 <button id="pz" hidden aria-label="Pause" style="position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;min-height:46px;width:52px;padding:0;font-size:20px">II</button>
 <section id="pause" class="panel" hidden style="inset:0;background:#7d1220ee;text-align:center;z-index:3"><h2 style="font-size:46px">Tea break</h2><button class="go" id="resume">Keep dancing</button><button id="quit">Quit this dance</button></section>
 <script>
@@ -240,16 +252,17 @@ const SFX={hit:p=>{const t=ac.currentTime;osc('sine',p?1760:1320,t,.07,.09)},mis
 <script>
 /* ---------- GAME ---------- */
 const $=i=>document.getElementById(i),cv=$('cv'),X=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const PAN=['home','pick','pass','res','board'];
 const LANE=['#ff5a6e','#ffc21f','#4fd673','#4db8ff'],ROT=[-PI/2,PI,0,PI/2];
-let W,H,mode='home',R={},g=null,players=[],turn=0,duel=false,sel=store.get('last','gran'),level=store.get('level','Normal'),best=store.get('best',{}),pickN=0;
+let W,H,mode='home',R={},g=null,players=[],turn=0,duel=false,sel=store.get('last','gran'),level=store.get('level','Normal'),whos=store.get('who',['','']),tab=level,pickN=0;
 if(!by(sel))sel='gran';if(!LEVEL[level])level='Normal';
 function layout(){const d=min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;X.setTransform(d,0,0,d,0,0);
  const wide=W>H*1.05;let st,pn;
- if(mode==='home'){const h=wide?min(150,H*.36):190;st=[0,0,W,H-h];pn=[0,H-h,W,h]}
+ if(mode==='home'){const h=wide?(H<=420?96:196):236;st=[0,0,W,H-h];pn=[0,H-h,W,h]}
  else if(wide){const w=clamp(W*.42,300,560);st=[0,0,W-w,H];pn=[W-w,0,w,H]}
- else{const k=mode==='pick'?.32:mode==='game'?.44:.42;st=[0,0,W,H*k];pn=[0,H*k,W,H*(1-k)]}
- R={st,pn,wide};for(const p of['home','pick','pass','res'])Object.assign($(p).style,{left:pn[0]+'px',top:pn[1]+'px',width:pn[2]+'px',height:pn[3]+'px'})}
-function show(m){mode=m;for(const p of['home','pick','pass','res'])$(p).hidden=p!==m;$('pz').hidden=m!=='game';$('pause').hidden=true;layout()}
+ else{const k=mode==='pick'?.32:mode==='board'?.34:mode==='game'?.44:.42;st=[0,0,W,H*k];pn=[0,H*k,W,H*(1-k)]}
+ R={st,pn,wide};for(const p of PAN)Object.assign($(p).style,{left:pn[0]+'px',top:pn[1]+'px',width:pn[2]+'px',height:pn[3]+'px'})}
+function show(m){mode=m;for(const p of PAN)$(p).hidden=p!==m;$('pz').hidden=m!=='game';$('pause').hidden=true;layout()}
 /* stage: same coordinates as the 1920x1080 backdrop, centred on x=960 */
 function stage(f){const[x,y,w,h]=R.st;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.beginPath();const s=max(h/1080,w/1920);c.translate(x+w/2-960*s,y+h-1080*s);c.scale(s,s);f(w/s,h/s);c.restore();c.beginPath()}
 function backdrop(b){c.drawImage(bg,0,0);lights(b);tree(1700,800,.9,b);tree(220,800,.9,b)}
@@ -271,12 +284,16 @@ function hit(l){if(!g||mode!=='game'||g.fail||g.done||ac.state!=='running')retur
  const p=abs(n.t-t)<=g.L.perf,sp=inSp(t);n.s=1;g.combo++;g.maxc=max(g.maxc,g.combo);p?g.perf++:g.good++;g.score+=(p?100:60)*min(4,1+floor(g.combo/10))*(sp?2:1);g.wake=max(0,g.wake-(p?2.5:1.2));g.pose=l;g.pt=t;g.jud=[p?'Perfect!':'Good',t,p?'#ffd23c':'#ffffff'];g.fx.push([l,t,p]);SFX.hit(p);
  if(!sp){g.groove+=(p?5:3.4)*(level==='Easy'?1.9:level==='Crazy'?.6:1);if(g.groove>=100){g.groove=0;g.sp=t;SFX.wow()}}}
 const inSp=t=>(t-g.sp)/g.q<8;
-function finish(){if(g.done)return;g.done=true;const n=g.notes.length,acc=(g.perf+g.good*.65)/n,p=players[turn];Object.assign(p,{score:g.score,acc,maxc:g.maxc,perf:g.perf,good:g.good,miss:g.miss,fail:!!g.fail,stars:g.fail?0:acc>.9?5:acc>.75?4:acc>.55?3:acc>.35?2:1});
+function finish(){if(g.done)return;g.done=true;const n=g.notes.length,acc=(g.perf+g.good*.65)/n,p=players[turn];Object.assign(p,{score:g.score,acc,maxc:g.maxc,perf:g.perf,good:g.good,miss:g.miss,fail:!!g.fail,saved:null,stars:g.fail?0:acc>.9?5:acc>.75?4:acc>.55?3:acc>.35?2:1});
+ p.saved=submit({name:p.who,level,dancer:p.id,score:p.score,stars:p.stars,streak:p.maxc});
  if(duel&&turn===0){turn=1;return pass()}
  results()}
-function results(){const P=players,p=P[0];if(duel){const d=P[0].score===P[1].score,w=P[0].score>=P[1].score?0:1;$('rt').textContent=d?"It's a draw! Dance again.":nameOf(P[w].id)+' wins the dance-off!';$('rs').textContent=P[w].score.toLocaleString('en-ZA');$('sum').textContent=d?'Same score. Suspicious.':`${nameOf(P[1-w].id)} got ${P[1-w].score.toLocaleString('en-ZA')} and is on dishes.`;stars(P[w].stars)}
- else{const old=best[level]||0,nb=p.score>old;if(nb){best[level]=p.score;store.set('best',best)}$('rt').textContent=p.fail?`${sleeperId()==='oupa'?nameOf('oupa'):nameOf('santa')} woke up! You're on dishes.`:['','Two left feet','Warming up nicely','Proper party dancer','King of the lapa','Undefeated legend'][p.stars].replace('King','Boss');$('rs').textContent=p.score.toLocaleString('en-ZA');$('sum').textContent=`${p.perf} perfect, ${p.good} good, ${p.miss} missed. Longest streak ${p.maxc}. `+(nb?'New best on '+level+'!':`Best on ${level}: ${old.toLocaleString('en-ZA')}`);stars(p.stars)}
- show('res');if(duel||!p.fail)SFX.cheer()}
+const num=n=>n.toLocaleString('en-ZA'),ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+function results(){const P=players,p=P[0];
+ if(duel){const d=P[0].score===P[1].score,w=P[0].score>=P[1].score?0:1;$('rt').textContent=d?"It's a draw! Dance again.":P[w].who+' wins the battle!';$('rs').textContent=num(P[w].score);$('sum').textContent=d?'Same score. Suspicious.':`${P[1-w].who} got ${num(P[1-w].score)} and is on dishes.`;stars(P[w].stars)}
+ else{$('rt').textContent=p.fail?`${nameOf(p.id==='oupa'?'santa':'oupa')} woke up! You're on dishes.`:['','Two left feet','Warming up nicely','Proper party dancer','Boss of the lapa','Undefeated legend'][p.stars];$('rs').textContent=num(p.score);$('sum').textContent=`${p.perf} perfect, ${p.good} good, ${p.miss} missed. Longest streak ${p.maxc}.`;stars(p.stars)}
+ show('res');if(duel||!p.fail)SFX.cheer();
+ const lv=level;$('rk').textContent='Saving your score...';Promise.all(P.map(q=>q.saved)).then(()=>{if(P!==players)return;$('rk').textContent=P.map(q=>{const a=boards[lv]||[],k=a.findIndex(x=>x.name.toLowerCase()===q.who.toLowerCase());if(k<0)return duel?'':'Not on the leaderboard yet. Try again!';const mine=a[k].score===q.score;return duel?`${q.who}: ${ord(k+1)}`:k===0&&mine?`New high score! You're 1st on ${lv}.`:mine?`New personal best! You're ${ord(k+1)} on ${lv}.`:`You're ${ord(k+1)} on ${lv} with your best of ${num(a[k].score)}.`}).filter(Boolean).join('   ')+(shared?'':' (this device only)')})}
 function stars(n){const o=c;c=$('stars').getContext('2d');c.clearRect(0,0,580,104);c.lineJoin='round';c.beginPath();for(let i=0;i<5;i++){star(58+i*116,56,44,19);fs(i<n?'#ffd23c':'#7d1220',7)}c=o}
 function drawGame(){const t=now(),b=t/g.q,T=ac.currentTime,L=g.L;
  if(!g.fail&&!g.done){for(const n of g.notes){if(n.t>t)break;if(!n.s&&t-n.t>L.win){n.s=2;g.miss++;g.combo=0;g.groove=max(0,g.groove-6);g.wake+=L.miss;g.jud=['Missed',t,'#ff8a94'];g.pose='miss';g.pt=t;SFX.miss();if(level==='Easy')g.wake=min(g.wake,92)}}
@@ -308,25 +325,48 @@ function drawGame(){const t=now(),b=t/g.q,T=ac.currentTime,L=g.L;
  for(const f of g.fx){const a=(t-f[1])/.4;if(a>1)continue;const x=x0+(f[0]+.5)*lw;c.globalAlpha=1-a;E(x,ry,r*(1+a*.9));S(f[2]?'#ffd23c':'#ffffff',7*(1-a)+1);for(let i=0;i<7;i++){const n=i*.9+f[1];star(x+r*(1+a*1.6)*cos(n),ry+r*(1+a*1.6)*sin(n)+30*a*a,r*.2,r*.09,a*4)}F(f[2]?'#ffd23c':'#ffffff');c.globalAlpha=1}g.fx=g.fx.filter(f=>t-f[1]<.4);
  if(g.jud&&t-g.jud[1]<.5){const a=t-g.jud[1];c.globalAlpha=1-ease((a-.3)/.2);at(x0+hw/2,ry-r*2.6-a*24,()=>text(g.jud[0],0,0,38,g.jud[2],10),0,max(.01,pop(a*6)));c.globalAlpha=1}
  if(b<5&&b>-1)text(matchMedia('(hover:hover)').matches?'Arrow keys, or D F J K':'Tap here when they land',x0+hw/2,py+ph*.4,23,'#ffffff',6,'center',hw*.9);
+ const ch=(boards[level]||[])[0];if(ch&&b<5&&b>-1)text(`High score: ${ch.name}, ${num(ch.score)}`,x0+hw/2,py+ph*.4+34,21,'#ffd23c',6,'center',hw*.9);
  c.restore();c.beginPath();if(R.wide){c.fillStyle=OUT;c.fillRect(px-3,py,6,ph)}else{c.fillStyle=OUT;c.fillRect(px,py-3,pw,6)}}
 const L_=(x,y)=>c.lineTo(x,y);
 function rrcap(r){RR(-r*.24,-r*1.24,r*.48,r*.36,3);fs('#ffd23c',4)}
 function arrow(r,f,rot){if(rot===undefined){E(0,0,r*.3);F(f);return}c.save();c.rotate(rot);M(0,-r*.58);L_(r*.52,0);L_(r*.2,0);L_(r*.2,r*.5);L_(-r*.2,r*.5);L_(-r*.2,0);L_(-r*.52,0);c.closePath();fs(f,3);c.restore()}
+/* ---------- LEADERBOARD ----------
+ Shared scores live at api/scores (see src/worker.js). Where that is missing, scores stay on this device. */
+const API='api/scores';let shared=false,boards={},sending=null;
+const local=()=>store.get('board',{}),pend=()=>store.get('pend',[]);
+function addTo(bs,s){const a=(bs[s.level]||[]).filter(x=>x),i=a.findIndex(x=>x.name.toLowerCase()===s.name.toLowerCase());if(i>=0){if(a[i].score>=s.score)return bs;a.splice(i,1)}a.push({name:s.name,dancer:s.dancer,score:s.score,stars:s.stars,streak:s.streak});a.sort((x,y)=>y.score-x.score);bs[s.level]=a.slice(0,100);return bs}
+async function call(body){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch(API,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:c.signal}:{signal:c.signal,cache:'no-store'});if(r.status===400)return{bad:true};if(!r.ok)throw Error(r.status);const j=await r.json();if(!j.boards)throw Error('no boards');return j}finally{clearTimeout(t)}}
+/* unsent scores wait on the device and go up on the next try */
+async function sync(){try{let j=null;for(let q=pend();q.length;q=pend()){const k=await call(q[0]);if(!k.bad)j=k;store.set('pend',pend().slice(1))}j??=await call();boards=j.boards;shared=true}catch{shared=false;const b=structuredClone(Object.keys(boards).length?boards:local());for(const x of pend())addTo(b,x);boards=b}if(mode==='board')renderBoard()}
+function loadScores(){return sending=(sending||Promise.resolve()).then(sync)}
+function submit(s){store.set('board',addTo(local(),s));if(s.score>0)store.set('pend',[...pend(),s].slice(-40));return loadScores()}
+const icon=id=>{const k=document.createElement('canvas');k.width=k.height=92;const s=document.querySelector(`#cards [data-id="${by(id)?id:'gran'}"] canvas`);k.getContext('2d').drawImage(s,0,0,92,92);return k};
+function buildTabs(){$('tabs').innerHTML=Object.keys(LEVEL).map(l=>`<button data-l="${l}">${l}</button>`).join('');for(const b of $('tabs').children)b.onclick=()=>{tab=b.dataset.l;renderBoard()}}
+function renderBoard(){for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.l===tab);const a=boards[tab]||[],me=whos.map(w=>clean(w).toLowerCase()),el=(t,x)=>{const e=document.createElement(t);e.textContent=x;return e};
+ $('bl').replaceChildren(...a.map((x,i)=>{const li=document.createElement('li'),d=document.createElement('div');if(me.includes(x.name.toLowerCase()))li.className='me';d.append(el('strong',x.name),el('small',`Streak of ${x.streak}`));li.append(el('b',i+1),icon(x.dancer),d,el('i',num(x.score)));return li}));
+ if(!a.length){const li=el('li',`Nobody has danced on ${tab} yet. Be the first!`);li.className='none';$('bl').append(li)}
+ $('bn').textContent=shared?'Best score per person. Use the same name on every device.':'Showing scores saved on this device only.'}
+function openBoard(l){tab=l;show('board');renderBoard();loadScores()}
+setInterval(()=>{if(mode==='board'&&!document.hidden)loadScores()},15000);
+function drawBoard(t){const b=t*2,a=boards[tab]||[];stage(()=>{rays(t,'#12a08c','#18b8a2');[[1,690,150],[2,1230,100],[0,960,230]].forEach(([i,x,h])=>{RR(x-125,1000-h,250,h+120,14);fs(['#ffd23c','#d9dee6','#e09a5a'][i],7);text(i+1,x,1000-h+88,84,'#ffffff');const p=a[i];if(!p)return;const id=by(p.dancer)?p.dancer:'gran';person(id,x,1000-h,i?.85:.98,{t:t+i,mouth:i?.7:1,eyes:i?'n':'star',...(i?{}:{hat:'crown'}),...[MV.wave,MV.pump,MV.twist][i](b+i*.5)});});
+ a.slice(0,3).forEach((p,i)=>text(p.name,[960,690,1230][i],1050,46,'#ffffff',11,'center',240))})}
 let frameErr=0;
-function frame(ms){requestAnimationFrame(frame);const t=ms/1000;c=X;c.beginPath();c.globalAlpha=1;c.lineCap=c.lineJoin='round';try{if(mode==='home')drawHome(t);else if(mode==='pick'||mode==='pass')drawPick(t);else if(mode==='res')drawRes(t);else if(mode==='game')drawGame()}catch(e){if(!frameErr++)console.error(e)}}
+function frame(ms){requestAnimationFrame(frame);const t=ms/1000;c=X;c.beginPath();c.globalAlpha=1;c.lineCap=c.lineJoin='round';try{if(mode==='home')drawHome(t);else if(mode==='pick'||mode==='pass')drawPick(t);else if(mode==='res')drawRes(t);else if(mode==='board')drawBoard(t);else if(mode==='game')drawGame()}catch(e){if(!frameErr++)console.error(e)}}
 /* ---------- MENUS ---------- */
 $('cards').innerHTML=CAST.map(p=>`<button data-id="${p.id}"><canvas width="160" height="160"></canvas></button>`).join('');
 for(const b of $('cards').children){b.onclick=()=>{sel=b.dataset.id;pickUI();audioInit();SFX.boing()};c=b.firstChild.getContext('2d');c.lineCap=c.lineJoin='round';c.beginPath();const k=by(b.dataset.id);at(80,k.hat==='santa'?98:k.beard?70:86,()=>head(k,{mouth:.8,t:1}),0,k.beard?.75:.84)}
 $('lvl').innerHTML=Object.keys(LEVEL).map(l=>`<button data-l="${l}">${l}</button>`).join('');
 for(const b of $('lvl').children)b.onclick=()=>{level=b.dataset.l;store.set('level',level);pickUI()};
-function pickUI(){$('pt').textContent=duel?`Player ${pickN+1}, pick your dancer`:'Pick your dancer';for(const b of $('cards').children){b.setAttribute('aria-pressed',b.dataset.id===sel);b.setAttribute('aria-label',nameOf(b.dataset.id))}for(const b of $('lvl').children)b.setAttribute('aria-pressed',b.dataset.l===level);$('nm').value=nameOf(sel);$('mv').textContent='Special move: '+by(sel).mname;$('start').textContent=duel&&!pickN?'Next player':"Let's dance"}
-$('nm').oninput=e=>{names[sel]=e.target.value;store.set('names',names)};$('nm').onfocus=e=>e.target.select();$('nm').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+function pickUI(){$('pt').textContent=duel?`Player ${pickN+1}, pick your dancer`:'Pick your dancer';for(const b of $('cards').children){b.setAttribute('aria-pressed',b.dataset.id===sel);b.setAttribute('aria-label',nameOf(b.dataset.id))}for(const b of $('lvl').children)b.setAttribute('aria-pressed',b.dataset.l===level);$('nm').value=whos[pickN]||'';nameErr('');$('mv').textContent=`${nameOf(sel)}'s special move: ${by(sel).mname}`;$('start').textContent=duel&&!pickN?'Next player':"Let's dance"}
+const clean=v=>v.normalize('NFC').replace(/[\p{C}<>]/gu,'').replace(/\s+/g,' ').trim().slice(0,14);
+function nameErr(m){$('ne').textContent=m;$('nm').classList.toggle('bad',!!m)}
+$('nm').oninput=e=>{whos[pickN]=e.target.value;store.set('who',whos);nameErr('')};$('nm').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 function pick(){pickN=0;players=[];turn=0;pickUI();show('pick')}
-function pass(){const p=players[turn];sel=p.id;$('pw').textContent=turn?`Pass the phone to ${nameOf(p.id)}`:`${nameOf(p.id)} goes first`;$('pd').textContent=turn?`${nameOf(players[0].id)} scored ${players[0].score.toLocaleString('en-ZA')}. Beat that.`:'Same song, same arrows. Highest score wins and the loser does dishes.';show('pass')}
+function pass(){const p=players[turn];sel=p.id;$('pw').textContent=turn?`Pass the phone to ${p.who}`:`${p.who} goes first`;$('pd').textContent=turn?`${players[0].who} scored ${players[0].score.toLocaleString('en-ZA')}. Beat that.`:'Same song, same arrows. Highest score wins and the loser does dishes.';show('pass')}
 $('solo').onclick=()=>{audioInit();duel=false;pick()};$('duel').onclick=()=>{audioInit();duel=true;pick()};
-$('start').onclick=()=>{audioInit();store.set('last',sel);$('nm').blur();players.push({id:sel,score:0});if(duel&&!pickN){pickN=1;sel=CAST[(CAST.indexOf(by(sel))+1)%CAST.length].id;pickUI();return}if(duel)pass();else newGame(sel)};
+$('start').onclick=()=>{audioInit();const who=clean($('nm').value);if(!/[\p{L}\p{N}]/u.test(who)){nameErr('Enter your name first, so your score can be saved.');$('nm').focus();return}if(pickN&&players[0].who.toLowerCase()===who.toLowerCase()){nameErr('Player 1 is using that name. Pick another one.');$('nm').focus();return}whos[pickN]=who;store.set('who',whos);store.set('last',sel);$('nm').blur();players.push({id:sel,who,score:0});if(duel&&!pickN){pickN=1;sel=CAST[(CAST.indexOf(by(sel))+1)%CAST.length].id;pickUI();return}if(duel)pass();else newGame(sel)};
 $('back').onclick=()=>{if(duel&&pickN){pick()}else show('home')};$('ready').onclick=()=>{audioInit();newGame(players[turn].id)};
-$('again').onclick=()=>{audioInit();turn=0;if(duel)pass();else newGame(players[0].id)};$('chg').onclick=()=>{sel=players[0].id;pick()};$('hm').onclick=()=>show('home');
+$('again').onclick=()=>{audioInit();turn=0;if(duel)pass();else newGame(players[0].id)};$('chg').onclick=()=>{sel=players[0].id;pick()};$('rb').onclick=()=>openBoard(level);$('top').onclick=()=>{audioInit();openBoard(level)};$('bh').onclick=()=>show('home');$('bp').onclick=()=>{audioInit();level=tab;duel=false;pick()};
 function pause(){if(mode==='game'&&g&&!g.done&&!g.fail){ac.suspend();$('pause').hidden=false;$('resume').focus()}}
 $('pz').onclick=pause;$('resume').onclick=()=>{$('pause').hidden=true;ac.resume()};$('quit').onclick=()=>{g.done=true;$('pause').hidden=true;ac.resume();sel=players[0].id;pick()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
@@ -334,5 +374,5 @@ cv.addEventListener('pointerdown',e=>{if(mode!=='game')return;e.preventDefault()
 const KEY={ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3,KeyD:0,KeyF:1,KeyJ:2,KeyK:3};
 addEventListener('keydown',e=>{if(mode!=='game'||e.repeat)return;if(e.code==='Escape'||e.code==='KeyP'){if($('pause').hidden)pause();else $('resume').click();return}if(e.code in KEY&&$('pause').hidden){e.preventDefault();hit(KEY[e.code])}});
 addEventListener('resize',layout);
-show('home');requestAnimationFrame(frame);document.fonts.load('20px "Lilita One"');
+buildTabs();loadScores();show('home');requestAnimationFrame(frame);document.fonts.load('20px "Lilita One"');
 </script></body></html>
